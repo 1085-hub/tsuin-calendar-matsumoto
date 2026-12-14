@@ -1,0 +1,15 @@
+# 秘密情報（ODPTのトークンなど）
+.env
+.env.*
+
+# 取得した元データ（スクリプトで取り直せる）
+data/
+
+# Node.js
+node_modules/
+
+# OS・エディタ
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
