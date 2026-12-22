@@ -3,7 +3,7 @@
 .env.*
 
 # 取得した元データ（スクリプトで取り直せる）
-data/
+/data/
 
 # Node.js
 node_modules/

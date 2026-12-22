@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>通院カレンダー 松本（試作）</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1>通院カレンダー 松本 <span class="badge">試作</span></h1>
+    <p class="lead">病院に何時に着きたいかを入れると、<strong>これから7日間</strong>、バスで行けるか・帰れるかを1枚の表で比べられます。</p>
+  </header>
+
+  <main>
+    <section id="settings" class="card no-print" aria-labelledby="settings-title">
+      <h2 id="settings-title">設定（ご家族の方が1回だけ）</h2>
+      <form id="form">
+        <div class="field">
+          <label for="stop-search">① 自宅にいちばん近いバス停</label>
+          <input id="stop-search" type="search" placeholder="名前か、ひらがなで探す（例：なかはた）" autocomplete="off">
+          <select id="stop" required size="5" aria-describedby="stop-help"></select>
+          <p id="stop-help" class="help">選んだバス停：<strong id="stop-chosen">まだ選んでいません</strong></p>
+        </div>
+
+        <div class="field">
+          <label for="walk">② 自宅からそのバス停まで歩く時間</label>
+          <div class="inline"><input id="walk" type="number" min="0" max="60" step="1" value="10" required> 分</div>
+        </div>
+
+        <fieldset class="field">
+          <legend>③ 病院</legend>
+          <div id="hospitals" class="choices"></div>
+        </fieldset>
+
+        <div class="field">
+          <label for="arrive">④ 病院に着きたい時刻</label>
+          <input id="arrive" type="time" value="10:00" step="300" required>
+        </div>
+
+        <div class="field">
+          <label for="visit">⑤ 診察・会計にかかる時間（帰りのバスを探すため）</label>
+          <select id="visit">
+            <option value="60">1時間</option>
+            <option value="120" selected>2時間</option>
+            <option value="180">3時間</option>
+            <option value="240">4時間</option>
+          </select>
+        </div>
+
+        <button type="submit" class="primary">表を作る</button>
+        <p class="help">設定は、この端末の中だけに保存されます（どこにも送信しません）。</p>
+      </form>
+    </section>
+
+    <section id="result" aria-live="polite" hidden>
+      <div class="result-head">
+        <h2 id="result-title"></h2>
+        <div class="no-print actions">
+          <button type="button" id="print" class="primary">印刷する</button>
+          <button type="button" id="edit">設定を変える</button>
+        </div>
+      </div>
+      <p class="legend"><span class="mark ok">◎</span> 行きやすい　<span class="mark warn">△</span> 行けるが注意　<span class="mark x">×</span> 行けない</p>
+      <div id="days" class="days"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <h2>この表について</h2>
+    <ul>
+      <li>バスの時刻は、<span id="src-name"></span>（<span id="src-publisher"></span>、<a href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="noopener">CC BY 4.0</a>）を使って計算しています。データの取得日時：<span id="src-fetched"></span>。データの有効期間：<span id="src-period"></span>。</li>
+      <li><strong>鉄道は含みません。</strong>道路の混雑によるバスの遅れも含みません。</li>
+      <li>計算の仮定：同じバス停での乗り換えに<span id="a-transfer"></span>分、向かい側ののりばへ<span id="a-sibling"></span>分。乗り換えは<span id="a-maxtr"></span>回まで。乗り換えが少ない経路を優先します。</li>
+      <li>△の条件：乗り遅れると次の便で60分より遅れる／病院に60分より早く着く／帰りのバスを60分より長く待つ。</li>
+      <li>このアプリは個人が作った試作品で、松本市やバス会社の公式サービスではありません。内容の正確さは保証できません。お出かけの前に、公式の時刻表もご確認ください。</li>
+      <li>データについて、交通事業者へ直接問い合わせないでください。このアプリへのお問い合わせ先：準備中</li>
+    </ul>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

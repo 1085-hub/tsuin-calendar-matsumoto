@@ -1,0 +1,144 @@
+:root {
+  --ink: #1a1a1a;
+  --muted: #555;
+  --line: #c9c9c9;
+  --bg: #fafaf7;
+  --card: #ffffff;
+  --accent: #0b5cad;
+  --ok: #0a7a3d;
+  --ok-bg: #e6f4ec;
+  --warn: #9a5b00;
+  --warn-bg: #fff3dc;
+  --x: #b3261e;
+  --x-bg: #fde8e6;
+  font-size: 20px; /* 高齢の方でも読みやすい大きめの文字 */
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+.site-header, main, .site-footer {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.site-header { padding-top: 20px; }
+h1 { font-size: 1.6rem; margin: 0 0 4px; }
+h2 { font-size: 1.25rem; margin: 0 0 12px; }
+.lead { margin: 0 0 16px; }
+.badge { font-size: .7rem; background: #444; color: #fff; padding: 2px 8px; border-radius: 4px; vertical-align: middle; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.field { margin: 0 0 20px; border: 0; padding: 0; }
+.field > label, .field > legend { display: block; font-weight: bold; margin-bottom: 6px; }
+.help { color: var(--muted); font-size: .85rem; margin: 6px 0 0; }
+
+input, select, button { font: inherit; }
+input[type="search"], input[type="time"], input[type="number"], select {
+  padding: 10px 12px;
+  border: 2px solid #888;
+  border-radius: 8px;
+  background: #fff;
+  min-height: 52px;
+}
+input[type="search"], #stop { width: 100%; }
+#stop { margin-top: 8px; }
+input[type="number"] { width: 6em; }
+.inline { display: flex; align-items: center; gap: 8px; }
+
+.choices { display: grid; gap: 10px; }
+.choices label {
+  display: flex; align-items: center; gap: 12px;
+  border: 2px solid #888; border-radius: 8px; padding: 12px 14px; cursor: pointer; background: #fff;
+}
+.choices input { width: 28px; height: 28px; }
+.choices label:has(input:checked) { border-color: var(--accent); background: #eef5fc; }
+
+button {
+  min-height: 52px;
+  padding: 10px 20px;
+  border-radius: 8px;
+  border: 2px solid #666;
+  background: #fff;
+  cursor: pointer;
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: bold; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 4px solid #f2b705; outline-offset: 2px; }
+
+.result-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.actions { display: flex; gap: 10px; }
+.legend { margin: 8px 0 12px; }
+
+.days { display: grid; gap: 12px; }
+.day {
+  display: grid;
+  grid-template-columns: 7.5em 3.2em 1fr;
+  gap: 4px 16px;
+  align-items: start;
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-left-width: 10px;
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.day.ok { border-left-color: var(--ok); }
+.day.warn { border-left-color: var(--warn); background: #fffdf7; }
+.day.x { border-left-color: var(--x); background: #fffafa; }
+
+.date { font-size: 1.3rem; font-weight: bold; line-height: 1.3; }
+.date .dow { display: block; font-size: 1rem; }
+.date .sat { color: #0b5cad; }
+.date .sun { color: var(--x); }
+
+.mark { font-size: 2.2rem; font-weight: bold; line-height: 1; text-align: center; }
+.mark.ok { color: var(--ok); }
+.mark.warn { color: var(--warn); }
+.mark.x { color: var(--x); }
+.legend .mark { font-size: 1.2rem; }
+
+.leave { font-size: 1.15rem; }
+.leave strong { font-size: 1.6rem; }
+.detail { margin: 4px 0 0; padding: 0; list-style: none; }
+.detail li { margin: 2px 0; }
+.ride { color: var(--muted); font-size: .9rem; }
+.notes { margin: 6px 0 0; font-weight: bold; color: var(--warn); }
+.day.x .notes { color: var(--x); }
+.count { color: var(--muted); font-size: .85rem; }
+
+.site-footer { padding-bottom: 40px; font-size: .85rem; color: var(--muted); }
+.site-footer h2 { font-size: 1rem; }
+.site-footer a { color: var(--accent); }
+
+@media (max-width: 600px) {
+  :root { font-size: 18px; }
+  .day { grid-template-columns: 6em 1fr; }
+  .day .mark { grid-row: 1; grid-column: 2; text-align: left; }
+  .day .body { grid-column: 1 / -1; }
+}
+
+/* 印刷：A4縦1枚に収め、冷蔵庫に貼れるように */
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  :root { font-size: 13pt; }
+  body { background: #fff; }
+  .no-print, .site-header .lead { display: none !important; }
+  .day { break-inside: avoid; padding: 8px 12px; border-width: 1px; border-left-width: 8px; }
+  .days { gap: 6px; }
+  .site-footer { font-size: 8pt; padding-bottom: 0; }
+  .site-footer h2 { display: none; }
+}

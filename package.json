@@ -1,0 +1,12 @@
+{
+  "name": "tsuin-calendar-matsumoto",
+  "version": "0.1.0",
+  "private": true,
+  "description": "松本市の路線バスで、通院の行きやすさを7日分比べるWebアプリ",
+  "type": "module",
+  "scripts": {
+    "data": "node scripts/build-data.mjs",
+    "dev": "node scripts/serve.mjs",
+    "test": "node scripts/check-routing.mjs"
+  }
+}
