@@ -102,6 +102,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 4px s
 
 .date { font-size: 1.3rem; font-weight: bold; line-height: 1.3; }
 .date .dow { display: block; font-size: 1rem; }
+.rain { margin: 6px 0 0; color: #1d4a78; }
+.rain-src { font-size: .75rem; color: var(--muted); }
 .date .sat { color: #0b5cad; }
 .date .sun { color: var(--x); }
 
@@ -126,7 +128,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 4px s
 
 @media (max-width: 600px) {
   :root { font-size: 18px; }
-  .day { grid-template-columns: 6em 1fr; }
+  .day { grid-template-columns: 1fr auto; }
   .day .mark { grid-row: 1; grid-column: 2; text-align: left; }
   .day .body { grid-column: 1 / -1; }
 }

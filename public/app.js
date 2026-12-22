@@ -1,8 +1,13 @@
 import {
-  indexStops, assessDay, fmt, weekdayLabel,
+  indexStops, assessDay, fmt, weekdayLabel, dateKey,
   TRANSFER_MIN, SIBLING_WALK_MIN, MAX_TRANSFERS,
 } from './routing.js';
 import { HOSPITALS } from './hospitals.js';
+import { loadWeather, WEATHER_PAGE } from './weather.js';
+
+// 天気：undefined＝読み込み中、null＝取得できなかった
+let weather;
+let lastSettings = null;
 
 const STORAGE_KEY = 'tsuin-calendar-settings-v1';
 const $ = id => document.getElementById(id);
@@ -88,7 +93,29 @@ function rideText(route) {
     .join('<br>乗り換え：');
 }
 
+// 降水確率は気象庁の値をそのまま出す（加工しない・判定に使わない）
+function rainText(d) {
+  if (weather === undefined) return '降水確率：読み込み中…';
+  if (weather === null) return '降水確率：取得できませんでした';
+  const k = dateKey(d);
+  if (weather.byDate.has(k)) return `降水確率 ${weather.byDate.get(k)}%`;
+  const slots = weather.slots.get(k);
+  if (slots?.length) return `降水確率 ${slots.map(x => `${x.from}〜${x.to}時 ${x.pop}%`).join('／')}`;
+  return '降水確率：予報なし';
+}
+
+function renderWeatherSource() {
+  const el = $('weather-source');
+  if (weather === undefined) el.textContent = '読み込み中…';
+  else if (weather === null) el.textContent = '今は取得できませんでした（表のほかの部分には影響しません）。';
+  else {
+    const at = new Date(weather.issued).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    el.textContent = `長野県「${weather.weeklyArea}」の週間天気予報（今日の分は「${weather.shortArea}」の6時間ごとの予報）を、そのまま表示しています。発表：${at}。`;
+  }
+}
+
 function render(s) {
+  lastSettings = s;
   const hosp = HOSPITALS.find(h => h.id === s.hospital);
   $('result-title').textContent = `${s.origin} から ${hosp.name}へ（${fmt(s.arriveBy)}までに着く）`;
   const today = new Date();
@@ -124,6 +151,7 @@ function render(s) {
         <div class="body">
           ${body}
           ${r.notes.length ? `<p class="notes">${r.notes.map(esc).join('／')}</p>` : ''}
+          <p class="rain">☂ ${esc(rainText(d))}<span class="rain-src">（気象庁の予報）</span></p>
           <p class="count">この日、病院のバス停に止まるバス：${r.busesAtHospital}便</p>
         </div>
       </article>`);
@@ -159,3 +187,12 @@ if (saved && byName.has(saved.origin)) {
 } else {
   fillStops();
 }
+
+// 天気はあとから読み込み、届いたら表を描き直す（届かなくても表は使える）
+$('weather-link').href = WEATHER_PAGE;
+renderWeatherSource();
+loadWeather().then(w => {
+  weather = w;
+  renderWeatherSource();
+  if (lastSettings) render(lastSettings);
+});
