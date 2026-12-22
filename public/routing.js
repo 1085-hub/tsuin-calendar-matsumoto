@@ -267,14 +267,24 @@ export function assessDay(data, byName, date, opts) {
     day.conns.filter(c => targetSet.has(c.to) || targetSet.has(c.from)).map(c => c.trip),
   ).size;
 
+  // いちばん早く着く行き方のうち、出発がいちばん遅いものを選ぶ。
+  // （早いバスに乗っても乗り継ぎ先で長く待つだけ、という案内を避ける）
+  const latestSameArrival = (from, to, found) => {
+    if (!found) return found;
+    const later = latestDeparture(data, byName, day, from, to, found.arr);
+    return later && later.dep > found.dep && later.arr <= found.arr ? later : found;
+  };
+
   r.go = latestDeparture(data, byName, day, origins, targets, opts.arriveBy);
   if (r.go) {
     r.leaveHome = r.go.dep - opts.walkMin;
     r.waitAtHospital = opts.arriveBy - r.go.arr;
-    r.next = earliestArrival(data, byName, day, origins, targets, r.go.dep + 1);
+    r.next = latestSameArrival(origins, targets,
+      earliestArrival(data, byName, day, origins, targets, r.go.dep + 1));
   }
   r.visitEnd = opts.arriveBy + opts.visitMin;
-  r.backFirst = earliestArrival(data, byName, day, targets, origins, r.visitEnd);
+  r.backFirst = latestSameArrival(targets, origins,
+    earliestArrival(data, byName, day, targets, origins, r.visitEnd));
   r.backLast = latestDeparture(data, byName, day, targets, origins, DAY_END_MIN);
   if (r.backLast && r.backLast.dep < r.visitEnd) r.backLast = null;
 
