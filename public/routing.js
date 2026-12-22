@@ -36,6 +36,38 @@ export function activeServices(data, date) {
   return set;
 }
 
+// 運行の例外がある日（祝日・年末年始など、ふだんと違うダイヤの日）の一覧
+export function exceptionKeys(data) {
+  const set = new Set();
+  for (const s of data.services) for (const k of [...s.add, ...s.remove]) set.add(k);
+  return set;
+}
+
+// 曜日ごとの表の基準にする「ふだんの日」：from 以降で、例外のない最初の月〜日を1日ずつ選ぶ
+// 戻り値は月曜→日曜の順
+export function normalWeekDates(data, from, horizonDays = 120) {
+  const ex = exceptionKeys(data);
+  const found = new Map();
+  for (let k = 0; k < horizonDays && found.size < 7; k++) {
+    const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + k);
+    if (found.has(d.getDay()) || ex.has(dateKey(d))) continue;
+    if (!activeServices(data, d).size) continue;
+    found.set(d.getDay(), d);
+  }
+  return [1, 2, 3, 4, 5, 6, 0].map(w => found.get(w)).filter(Boolean);
+}
+
+// from から days 日の間で、ふだんと違うダイヤの日
+export function specialDatesBetween(data, from, days) {
+  const ex = exceptionKeys(data);
+  const out = [];
+  for (let k = 0; k < days; k++) {
+    const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + k);
+    if (ex.has(dateKey(d))) out.push(d);
+  }
+  return out;
+}
+
 // 停留所の名前 → 停留所番号の一覧（のりば違いをまとめる）
 export function indexStops(data) {
   const byName = new Map();

@@ -1,5 +1,5 @@
 import {
-  indexStops, assessDay, fmt, weekdayLabel, dateKey,
+  indexStops, assessDay, fmt, weekdayLabel, dateKey, normalWeekDates, specialDatesBetween,
   TRANSFER_MIN, SIBLING_WALK_MIN, MAX_TRANSFERS,
 } from './routing.js';
 import { HOSPITALS } from './hospitals.js';
@@ -114,17 +114,43 @@ function renderWeatherSource() {
   }
 }
 
+// 表示の種類：'days'＝これから7日間（天気あり）、'weekly'＝曜日ごと（予約日を決める用、天気なし）
+let view = 'days';
+const md = d => `${d.getMonth() + 1}/${d.getDate()}（${weekdayLabel(d)}）`;
+
 function render(s) {
   lastSettings = s;
   const hosp = HOSPITALS.find(h => h.id === s.hospital);
   $('result-title').textContent = `${s.origin} から ${hosp.name}へ（${fmt(s.arriveBy)}までに着く）`;
   const today = new Date();
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const weekly = view === 'weekly';
+  for (const b of document.querySelectorAll('.view-tab')) b.setAttribute('aria-pressed', String(b.dataset.view === view));
+  $('view-title').textContent = weekly ? '曜日ごと（ふだんの週）' : 'これから7日間';
+
+  const dates = weekly
+    ? normalWeekDates(data, start)
+    : Array.from({ length: 7 }, (_, k) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + k));
+
+  if (weekly) {
+    const specials = specialDatesBetween(data, start, 70);
+    $('view-note').innerHTML =
+      `病院の予約日を決めるときの目安です。祝日と年末年始を除いた、ふだんのダイヤで計算しています（計算に使った日：${dates.map(md).join('、')}）。` +
+      (specials.length
+        ? `<br><strong>ふだんと違うダイヤの日（これから10週間）：${specials.map(md).join('、')}</strong>。この日は「これから7日間」の表か、公式の時刻表で確かめてください。`
+        : '');
+  } else {
+    $('view-note').textContent = '日付ごとのダイヤ（祝日・年末年始を含む）と、気象庁の降水確率を表示しています。';
+  }
+
   const rows = [];
-  for (let k = 0; k < 7; k++) {
-    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + k);
+  for (const d of dates) {
     const r = assessDay(data, byName, d, { ...s, targets: hosp.stops });
     const dow = weekdayLabel(d);
     const dowCls = d.getDay() === 0 ? 'sun' : d.getDay() === 6 ? 'sat' : '';
+    const dateHtml = weekly
+      ? `${dow}曜日`
+      : `${d.getMonth() + 1}/${d.getDate()}<span class="dow ${dowCls}">（${dow}）</span>`;
     const mark = { ok: '◎', warn: '△', x: '×' }[r.grade];
     let body;
     if (!r.go) {
@@ -146,13 +172,13 @@ function render(s) {
     }
     rows.push(`
       <article class="day ${r.grade}">
-        <div class="date">${d.getMonth() + 1}/${d.getDate()}<span class="dow ${dowCls}">（${dow}）</span></div>
+        <div class="date ${weekly ? `weekday ${dowCls}` : ''}">${dateHtml}</div>
         <div class="mark ${r.grade}" aria-label="${{ ok: '行きやすい', warn: '行けるが注意', x: '行けない' }[r.grade]}">${mark}</div>
         <div class="body">
           ${body}
           ${r.notes.length ? `<p class="notes">${r.notes.map(esc).join('／')}</p>` : ''}
-          <p class="rain">☂ ${esc(rainText(d))}<span class="rain-src">（気象庁の予報）</span></p>
-          <p class="count">この日、病院のバス停に止まるバス：${r.busesAtHospital}便</p>
+          ${weekly ? '' : `<p class="rain">☂ ${esc(rainText(d))}<span class="rain-src">（気象庁の予報）</span></p>`}
+          <p class="count">${weekly ? 'この曜日' : 'この日'}、病院のバス停に止まるバス：${r.busesAtHospital}便</p>
         </div>
       </article>`);
   }
@@ -178,6 +204,12 @@ $('edit').addEventListener('click', () => {
   $('settings').scrollIntoView({ behavior: 'smooth' });
 });
 $('print').addEventListener('click', () => window.print());
+for (const b of document.querySelectorAll('.view-tab')) {
+  b.addEventListener('click', () => {
+    view = b.dataset.view;
+    if (lastSettings) render(lastSettings);
+  });
+}
 
 // 保存済みの設定があれば、開いたらすぐ表を出す（本人は開くだけでよい）
 const saved = load();

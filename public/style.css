@@ -84,6 +84,16 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 4px s
 .actions { display: flex; gap: 10px; }
 .legend { margin: 8px 0 12px; }
 
+.view-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.view-tab { display: flex; flex-direction: column; align-items: center; line-height: 1.3; font-weight: bold; }
+.view-tab small { font-weight: normal; font-size: .75rem; }
+.view-tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.view-title { font-size: 1.2rem; margin: 8px 0 4px; }
+.view-note { margin: 0 0 8px; font-size: .9rem; }
+.date.weekday { font-size: 1.4rem; }
+.date.weekday.sat { color: #0b5cad; }
+.date.weekday.sun { color: var(--x); }
+
 .days { display: grid; gap: 12px; }
 .day {
   display: grid;

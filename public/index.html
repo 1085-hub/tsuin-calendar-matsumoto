@@ -61,6 +61,12 @@
           <button type="button" id="edit">設定を変える</button>
         </div>
       </div>
+      <div class="view-tabs no-print" role="group" aria-label="表の種類">
+        <button type="button" class="view-tab" data-view="days" aria-pressed="true">これから7日間<small>天気つき</small></button>
+        <button type="button" class="view-tab" data-view="weekly" aria-pressed="false">曜日ごと<small>予約日を決めるとき</small></button>
+      </div>
+      <h3 id="view-title" class="view-title"></h3>
+      <p id="view-note" class="view-note"></p>
       <p class="legend"><span class="mark ok">◎</span> 行きやすい　<span class="mark warn">△</span> 行けるが注意　<span class="mark x">×</span> 行けない</p>
       <div id="days" class="days"></div>
     </section>
