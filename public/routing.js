@@ -99,7 +99,7 @@ function siblingsOf(data, byName, stop) {
   return byName.get(data.stops[stop][0]) || [stop];
 }
 
-export const MAX_TRANSFERS = 2; // 乗り換えは2回まで
+export const MAX_TRANSFERS = 3; // 乗り換えは3回まで
 // 乗り換えの少ない経路を優先する幅（分）。乗り換えが1回減るなら、この分だけ早く出る（遅く着く）経路を選ぶ
 export const FEWER_TRANSFER_SLACK_MIN = 20;
 

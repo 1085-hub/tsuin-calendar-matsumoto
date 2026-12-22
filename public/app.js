@@ -12,7 +12,19 @@ let lastSettings = null;
 const STORAGE_KEY = 'tsuin-calendar-settings-v1';
 const $ = id => document.getElementById(id);
 
-const data = await (await fetch('data/matsumoto.json?v=__VERSION__')).json();
+// 時刻表データ（約0.5MB）。読み込めなければ、その旨を画面に出して止める
+let data;
+try {
+  const res = await fetch('data/matsumoto.json?v=__VERSION__');
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  data = await res.json();
+} catch (e) {
+  $('status').textContent = 'バスの時刻表を読み込めませんでした。電波のよい場所で、ページを開き直してください。';
+  $('status').classList.add('error');
+  $('settings').hidden = true; // 使えない入力欄は見せない
+  throw e;
+}
+$('status').textContent = '';
 const byName = indexStops(data);
 
 // ---- 出典の表示 ----
@@ -80,6 +92,11 @@ function writeForm(s) {
 const load = () => {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch { return null; }
 };
+// 保存された設定が使えるか（古い版の設定や、壊れた値で表が出なくなるのを防ぐ）
+const usable = s =>
+  !!s && byName.has(s.origin) && HOSPITALS.some(h => h.id === s.hospital) &&
+  Number.isFinite(s.arriveBy) && s.arriveBy >= 0 && s.arriveBy < 1440 &&
+  Number.isFinite(s.walkMin) && s.walkMin >= 0 && Number.isFinite(s.visitMin) && s.visitMin > 0;
 
 // ---- 7日分の表 ----
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -87,10 +104,15 @@ const stopName = i => data.stops[i][0];
 const routeOf = leg => data.routes[data.trips[leg.trip].r];
 
 function rideText(route) {
-  return route.legs
-    .filter(l => !l.walk)
-    .map(l => `${fmt(l.dep)} ${esc(stopName(l.from))} →（${esc(routeOf(l))}）→ ${fmt(l.arr)} ${esc(stopName(l.to))}`)
-    .join('<br>乗り換え：');
+  // 同じ名前の別ののりばへ歩く区間は、次の乗り換えの行に「（別ののりばへ歩いて○分）」と書き添える
+  const parts = [];
+  let walkNote = '';
+  for (const l of route.legs) {
+    if (l.walk) { walkNote = `（別ののりばへ歩いて${l.min}分）`; continue; }
+    parts.push(`${walkNote}${fmt(l.dep)} ${esc(stopName(l.from))} →（${esc(routeOf(l))}）→ ${fmt(l.arr)} ${esc(stopName(l.to))}`);
+    walkNote = '';
+  }
+  return parts.join('<br>乗り換え：');
 }
 
 // 降水確率は気象庁の値をそのまま出す（加工しない・判定に使わない）
@@ -118,8 +140,10 @@ function renderWeatherSource() {
 let view = 'days';
 const md = d => `${d.getMonth() + 1}/${d.getDate()}（${weekdayLabel(d)}）`;
 
+let renderedDay = '';
 function render(s) {
   lastSettings = s;
+  renderedDay = new Date().toDateString();
   const hosp = HOSPITALS.find(h => h.id === s.hospital);
   $('result-title').textContent = `${s.origin} から ${hosp.name}へ（${fmt(s.arriveBy)}までに着く）`;
   const today = new Date();
@@ -190,6 +214,11 @@ function render(s) {
 $('form').addEventListener('submit', e => {
   e.preventDefault();
   const s = readForm();
+  if (!Number.isFinite(s.arriveBy)) {
+    alert('④ 病院に着きたい時刻を入れてください');
+    $('arrive').focus();
+    return;
+  }
   if (!s.origin) {
     alert('① 自宅にいちばん近いバス停を選んでください');
     $('stop-search').focus();
@@ -213,12 +242,17 @@ for (const b of document.querySelectorAll('.view-tab')) {
 
 // 保存済みの設定があれば、開いたらすぐ表を出す（本人は開くだけでよい）
 const saved = load();
-if (saved && byName.has(saved.origin)) {
+if (usable(saved)) {
   writeForm(saved);
   render(saved);
 } else {
   fillStops();
 }
+
+// 開いたまま日付が変わったら、表を今日からに描き直す
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && lastSettings && renderedDay !== new Date().toDateString()) render(lastSettings);
+});
 
 // 天気はあとから読み込み、届いたら表を描き直す（届かなくても表は使える）
 $('weather-link').href = WEATHER_PAGE;

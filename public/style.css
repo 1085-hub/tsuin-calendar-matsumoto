@@ -36,6 +36,10 @@ h2 { font-size: 1.25rem; margin: 0 0 12px; }
 .lead { margin: 0 0 16px; }
 .badge { font-size: .7rem; background: #444; color: #fff; padding: 2px 8px; border-radius: 4px; vertical-align: middle; }
 
+.status { margin: 0 0 12px; font-weight: bold; }
+.status.error { color: var(--x); background: var(--x-bg); padding: 12px; border-radius: 8px; }
+.status:empty { display: none; }
+
 .card {
   background: var(--card);
   border: 1px solid var(--line);
