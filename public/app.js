@@ -1,6 +1,6 @@
 import {
   indexStops, assessDay, fmt, weekdayLabel, dateKey, normalWeekDates, specialDatesBetween,
-  TRANSFER_MIN, SIBLING_WALK_MIN, MAX_TRANSFERS,
+  TRANSFER_MIN, SIBLING_WALK_MIN, MAX_TRANSFERS, NEARBY_M, WALK_M_PER_MIN,
 } from './routing.js?v=__VERSION__';
 import { HOSPITALS } from './hospitals.js?v=__VERSION__';
 import { loadWeather, WEATHER_PAGE } from './weather.js?v=__VERSION__';
@@ -35,6 +35,8 @@ const ymd = s => (s ? `${s.slice(0, 4)}年${+s.slice(4, 6)}月${+s.slice(6)}日`
 $('src-period').textContent = `${ymd(data.source.start)}〜${ymd(data.source.end)}`;
 $('a-transfer').textContent = TRANSFER_MIN;
 $('a-sibling').textContent = SIBLING_WALK_MIN;
+$('a-nearby').textContent = NEARBY_M;
+$('a-speed').textContent = WALK_M_PER_MIN;
 $('a-maxtr').textContent = MAX_TRANSFERS;
 
 // ---- バス停の一覧（名前とひらがなで探せる） ----
@@ -104,11 +106,16 @@ const stopName = i => data.stops[i][0];
 const routeOf = leg => data.routes[data.trips[leg.trip].r];
 
 function rideText(route) {
-  // 同じ名前の別ののりばへ歩く区間は、次の乗り換えの行に「（別ののりばへ歩いて○分）」と書き添える
+  // 歩く区間は、次に乗るバスの行に「（○○まで歩いて○分）」と書き添える
   const parts = [];
   let walkNote = '';
   for (const l of route.legs) {
-    if (l.walk) { walkNote = `（別ののりばへ歩いて${l.min}分）`; continue; }
+    if (l.walk) {
+      walkNote = stopName(l.from) === stopName(l.to)
+        ? `（別ののりばへ歩いて${l.min}分）`
+        : `（${esc(stopName(l.from))}から${esc(stopName(l.to))}まで歩いて${l.min}分）`;
+      continue;
+    }
     parts.push(`${walkNote}${fmt(l.dep)} ${esc(stopName(l.from))} →（${esc(routeOf(l))}）→ ${fmt(l.arr)} ${esc(stopName(l.to))}`);
     walkNote = '';
   }

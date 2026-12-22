@@ -95,8 +95,39 @@ export function buildDay(data, date) {
   return { date, conns, tripsToday };
 }
 
-function siblingsOf(data, byName, stop) {
-  return byName.get(data.stops[stop][0]) || [stop];
+// 歩いて乗り換えられる、近くのバス停（例：松本駅お城口 ↔ 松本バスターミナル ↔ 松本駅アルプス口）
+export const NEARBY_M = 200; // 名前の違うバス停でも、直線でこの距離以内なら歩いて乗り換えられるとする
+export const WALK_M_PER_MIN = 50; // 歩く速さ（分速50m＝時速3km。高齢の方を想定）
+const neighborCache = new WeakMap();
+function distM(a, b) {
+  const rad = Math.PI / 180;
+  const x = (b[2] - a[2]) * rad * Math.cos(((a[1] + b[1]) / 2) * rad);
+  const y = (b[1] - a[1]) * rad;
+  return Math.sqrt(x * x + y * y) * 6371000;
+}
+// stop から歩いて行けるバス停と、その時間（分）の一覧
+function neighborsOf(data, byName, stop) {
+  let all = neighborCache.get(data);
+  if (!all) {
+    all = data.stops.map(() => []);
+    const S = data.stops;
+    for (let i = 0; i < S.length; i++) {
+      for (let j = i + 1; j < S.length; j++) {
+        let min;
+        if (S[i][0] === S[j][0]) min = SIBLING_WALK_MIN; // 同じ名前：向かい側ののりば
+        else {
+          const d = distM(S[i], S[j]);
+          if (!(d <= NEARBY_M)) continue;
+          // 道は直線より長い（1.3倍）。名前の違うバス停へは道路の横断などで2分足す
+          min = Math.ceil((d * 1.3) / WALK_M_PER_MIN) + 2;
+        }
+        all[i].push({ stop: j, min });
+        all[j].push({ stop: i, min });
+      }
+    }
+    neighborCache.set(data, all);
+  }
+  return all[stop];
 }
 
 export const MAX_TRANSFERS = 3; // 乗り換えは3回まで
@@ -131,13 +162,16 @@ export function latestDeparture(data, byName, day, origins, targets, deadline) {
       if (tripOn[c.trip]) ok = true;
       if (!ok) continue;
       tripOn[c.trip] = 1;
-      if (c.pick && !isTarget[c.from] && c.dep > latest[c.from]) {
-        latest[c.from] = c.dep;
-        ptr[c.from] = { round: k, board: i, exit: tripExit[c.trip] };
-        for (const sib of siblingsOf(data, byName, c.from)) {
-          if (sib !== c.from && c.dep - SIBLING_WALK_MIN > latest[sib]) {
-            latest[sib] = c.dep - SIBLING_WALK_MIN;
-            ptr[sib] = { round: k, walkTo: c.from };
+      if (c.pick && !isTarget[c.from]) {
+        if (c.dep > latest[c.from]) {
+          latest[c.from] = c.dep;
+          ptr[c.from] = { round: k, board: i, exit: tripExit[c.trip] };
+        }
+        // 近くのバス停から歩いてきてこの便に乗る場合（この停留所にもっと遅い便があっても調べる）
+        for (const { stop: sib, min } of neighborsOf(data, byName, c.from)) {
+          if (c.dep - min > latest[sib]) {
+            latest[sib] = c.dep - min;
+            ptr[sib] = { round: k, walkTo: c.from, min, board: i, exit: tripExit[c.trip] };
           }
         }
       }
@@ -162,9 +196,8 @@ export function latestDeparture(data, byName, day, origins, targets, deadline) {
     const p = rounds[round].ptr[cur];
     if (!p) return null;
     if (p.walkTo != null) {
-      legs.push({ walk: true, from: cur, to: p.walkTo, min: SIBLING_WALK_MIN });
+      legs.push({ walk: true, from: cur, to: p.walkTo, min: p.min });
       cur = p.walkTo;
-      continue;
     }
     const b = conns[p.board], e = conns[p.exit];
     legs.push({ trip: b.trip, from: b.from, to: e.to, dep: b.dep, arr: e.arr });
@@ -208,14 +241,17 @@ export function earliestArrival(data, byName, day, origins, targets, startTime) 
           bestArr = c.arr;
           bestPtr = { round: k, board: tripBoard[c.trip], exit: i };
         }
-      } else if (c.arr + TRANSFER_MIN < ready[c.to]) {
-        ready[c.to] = c.arr + TRANSFER_MIN;
-        ptr[c.to] = { round: k, board: tripBoard[c.trip], exit: i };
-        for (const sib of siblingsOf(data, byName, c.to)) {
-          const t = c.arr + SIBLING_WALK_MIN + TRANSFER_MIN;
-          if (sib !== c.to && t < ready[sib]) {
+      } else {
+        if (c.arr + TRANSFER_MIN < ready[c.to]) {
+          ready[c.to] = c.arr + TRANSFER_MIN;
+          ptr[c.to] = { round: k, board: tripBoard[c.trip], exit: i };
+        }
+        // 降りたあと近くのバス停へ歩く場合（降りた停留所にもっと早く着く便があっても調べる）
+        for (const { stop: sib, min } of neighborsOf(data, byName, c.to)) {
+          const t = c.arr + min + TRANSFER_MIN;
+          if (t < ready[sib]) {
             ready[sib] = t;
-            ptr[sib] = { round: k, walkFrom: c.to };
+            ptr[sib] = { round: k, walkFrom: c.to, min, board: tripBoard[c.trip], exit: i };
           }
         }
       }
@@ -237,9 +273,7 @@ export function earliestArrival(data, byName, day, origins, targets, startTime) 
     if (p.round === 0 || originSet.has(cur)) break;
     let q = rounds[p.round - 1].ptr[cur];
     if (q && q.walkFrom != null) {
-      legs.unshift({ walk: true, from: q.walkFrom, to: cur, min: SIBLING_WALK_MIN });
-      cur = q.walkFrom;
-      q = rounds[q.round].ptr[cur];
+      legs.unshift({ walk: true, from: q.walkFrom, to: cur, min: q.min });
     }
     if (!q || q.board == null) return null;
     p = q;
@@ -250,7 +284,9 @@ export function earliestArrival(data, byName, day, origins, targets, startTime) 
 function summarize(legs) {
   const rides = legs.filter(l => !l.walk);
   if (!rides.length) return null;
-  return { legs, dep: rides[0].dep, arr: rides[rides.length - 1].arr, transfers: rides.length - 1 };
+  // 最初に別のバス停まで歩くなら、その分だけ早く出る
+  const lead = legs[0].walk ? legs[0].min : 0;
+  return { legs, dep: rides[0].dep - lead, arr: rides[rides.length - 1].arr, transfers: rides.length - 1 };
 }
 
 // 1日分の評価
