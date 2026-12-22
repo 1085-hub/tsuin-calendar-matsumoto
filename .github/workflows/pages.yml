@@ -23,6 +23,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      # ブラウザに古いファイルが残らないよう、読み込むファイルに版番号（コミット番号）を付ける
+      - name: 版番号を埋め込む
+        run: |
+          v="${GITHUB_SHA::7}"
+          sed -i "s/__VERSION__/$v/g" public/index.html public/*.js
+          grep -c "$v" public/index.html public/app.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

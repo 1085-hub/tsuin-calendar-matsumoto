@@ -1,9 +1,9 @@
 import {
   indexStops, assessDay, fmt, weekdayLabel, dateKey, normalWeekDates, specialDatesBetween,
   TRANSFER_MIN, SIBLING_WALK_MIN, MAX_TRANSFERS,
-} from './routing.js';
-import { HOSPITALS } from './hospitals.js';
-import { loadWeather, WEATHER_PAGE } from './weather.js';
+} from './routing.js?v=__VERSION__';
+import { HOSPITALS } from './hospitals.js?v=__VERSION__';
+import { loadWeather, WEATHER_PAGE } from './weather.js?v=__VERSION__';
 
 // 天気：undefined＝読み込み中、null＝取得できなかった
 let weather;
@@ -12,7 +12,7 @@ let lastSettings = null;
 const STORAGE_KEY = 'tsuin-calendar-settings-v1';
 const $ = id => document.getElementById(id);
 
-const data = await (await fetch('data/matsumoto.json')).json();
+const data = await (await fetch('data/matsumoto.json?v=__VERSION__')).json();
 const byName = indexStops(data);
 
 // ---- 出典の表示 ----
